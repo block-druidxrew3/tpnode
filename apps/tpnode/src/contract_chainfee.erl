@@ -1,7 +1,10 @@
 -module(contract_chainfee).
 -behaviour(smartcontract).
 
--export([deploy/6, handle_tx/4]).
+-export([deploy/6, handle_tx/4, getters/0, get/3, info/0]).
+
+info() ->
+	{<<"chainfee">>, <<"distibute collected fee over nodes">>}.
 
 deploy(_Address, _Ledger, Code, _State, _GasLimit, GetFun) ->
 	Settings=#{interval:=Interval}=erlang:binary_to_term(Code, [safe]),
@@ -104,4 +107,24 @@ handle_tx(#{to:=MyAddr}=_Tx, Ledger, _GasLimit, GetFun) ->
 	   true ->
 		   {ok, unchanged, 0}
 	end.
+
+getters() ->
+	[{<<"collected">>,[]},
+	 {<<"sum">>,[{<<"Первое слагаемое"/utf8>>,int},{<<"Второе слагаемое"/utf8>>,int}]}
+	].
+
+get(<<"sum">>,[A,B],_Ledger) ->
+	A+B;
+
+get(<<"collected">>,[],Ledger) ->
+	MyState=bal:get(state, Ledger),
+	lager:info("Called ~p",[maps:keys(Ledger)]),
+	#{last_h:=LH}=erlang:binary_to_term(MyState, [safe]),
+	Collected=maps:get(amount, Ledger),
+	#{last_height=>LH,
+		collected=>Collected};
+
+get(_,_,_Ledger) ->
+	throw("unknown method").
+
 
